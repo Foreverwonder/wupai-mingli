@@ -32,16 +32,27 @@ export const STRUCT_KEYS = ['结构:多柱集火', '结构:命宫叠合', '结�
 export const FEATURE_KEYS = [...DOMAIN_NAMES.flatMap(d => POLS.map(p => `${d}${p}`)), ...STRUCT_KEYS];
 
 const ROLE_PREFIX = /^(本命|大限|流年|流月|流日)/;
-const BAZI_PILLAR_DOMAINS = { 日: ['感情', '心境'], 月: ['人际', '事业'], 年: ['外出'], 时: ['家庭'], 大运: ['心境'], 多柱: [] };
+const BAZI_PILLAR_DOMAINS = { 日: ['感情', '心境'], 月: ['事业', '人际'], 年: ['外出', '家庭'], 时: ['家庭'], 大运: [], 多柱: [] };
+const TENGOD_DOMAINS = {
+  正官: ['事业'], 七杀: ['事业'],
+  正财: ['财务', '感情'], 偏财: ['财务'],
+  食神: ['事业', '心境'], 伤官: ['事业', '心境'],
+  正印: ['家庭', '心境'], 偏印: ['心境'],
+  比肩: ['人际'], 劫财: ['人际', '财务'],
+};
 const ACTIVE_LAYERS = new Set(['流日', '流日星', '流日大运']);
 
 function domainsOfPalace(p) {
   return Object.entries(DOMAINS).filter(([, ps]) => ps.includes(p)).map(([d]) => d);
 }
 
-/** 一个信号落入哪些领域（本命宫 + 该层宫职 两个视角都算） */
+/** 一个信号落入哪些领域（紫微看本命宫+该层宫职；八字按柱位+十神动态归类，绝不把七杀大运写死成心境） */
 export function signalDomains(sig) {
-  if (sig.src === 'bazi') return BAZI_PILLAR_DOMAINS[sig.pillar] || [];
+  if (sig.src === 'bazi') {
+    const out = new Set(BAZI_PILLAR_DOMAINS[sig.pillar] || []);
+    (sig.tenGods || []).forEach(tg => (TENGOD_DOMAINS[tg] || []).forEach(d => out.add(d)));
+    return [...out];
+  }
   const out = new Set(domainsOfPalace(sig.palace));
   if (sig.role && !String(sig.kind).endsWith('命宫')) {
     const rolePalace = String(sig.role).replace(ROLE_PREFIX, '');
@@ -83,11 +94,21 @@ export function featurize(signals, dayStructure) {
   return f;
 }
 
-/** 去掉宫位/括号细节，得到可跨人比较的标签“结构键” */
+/**
+ * 提取可跨人精确比较的原子信号键（v3.1 修复误伤）：
+ * 保留“叠层深度（如 4层 vs 2层）”，绝不把个人 0/60 才有的四重武曲禄压成 87% 陌生人都有的两重吉象叠照！
+ */
 export function tagKeysOf(conv) {
   const keys = new Set();
+  for (const t of (conv?.ziweiStarCollisions || [])) {
+    const starKind = String(t).split(' @')[0].replace(/\([^)]*\)/g, '').trim(); // e.g. 武曲[吉象叠照]
+    const layerMatch = String(t).match(/\(([^)]*(?:生年|大限|流年|流月|流日)[^)]*)\)/);
+    const depth = layerMatch ? layerMatch[1].split('+').length : 2;
+    const isDailyMing = String(t).includes('流日命宫');
+    keys.add(`${starKind}·${depth}层${isDailyMing ? '·入流日命宫' : ''}`);
+  }
   const norm = s => String(s).split(' @')[0].replace(/\([^)]*\)/g, '').replace(/（[^）]*）/g, '').trim();
-  ['ziweiStarCollisions', 'ziweiRoleOverlaps', 'baziMultiTriggers', 'calendarAndDivinationHits'].forEach(k => {
+  ['ziweiRoleOverlaps', 'baziMultiTriggers', 'calendarAndDivinationHits'].forEach(k => {
     (conv?.[k] || []).forEach(t => keys.add(norm(t)));
   });
   return keys;
@@ -114,12 +135,14 @@ export async function computeChartDays(birth, gender, startDt, numDays, longitud
 }
 
 /** 确定性随机参照命盘（固定种子 → 任何人、任何时候重跑结果一致） */
-export function referenceCharts(n, seed = 20261209) {
+export function referenceCharts(n, seed = 20261209, refYear = 2026) {
   let s = seed >>> 0;
   const r = () => ((s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296);
+  const maxY = Math.min(refYear - 18, 2008);
+  const minY = maxY - 50;
   const out = [];
   for (let i = 0; i < n; i++) {
-    const y = 1955 + Math.floor(r() * 54), m = 1 + Math.floor(r() * 12), d = 1 + Math.floor(r() * 28);
+    const y = minY + Math.floor(r() * 51), m = 1 + Math.floor(r() * 12), d = 1 + Math.floor(r() * 28);
     const h = Math.floor(r() * 24), mi = Math.floor(r() * 60);
     out.push({
       id: `ref${i}`,
@@ -132,7 +155,7 @@ export function referenceCharts(n, seed = 20261209) {
 }
 
 export async function computeReferenceDays(startDt, numDays, nRefs, seed) {
-  const refs = referenceCharts(nRefs, seed);
+  const refs = referenceCharts(nRefs, seed, startDt.year);
   const all = [];
   for (const c of refs) all.push(await computeChartDays(c.birth, c.gender, startDt, numDays));
   return { refs, days: all };

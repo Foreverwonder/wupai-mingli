@@ -639,10 +639,10 @@ function buildDailyCalendarAndConvergence(startDt, numDays, baziObj, astrolabe, 
     });
 
     // 重要宫位重叠身份
-    pushPalaceSig(decadalMingNatal.name, `大限命宫(${h.decadal.heavenlyStem}${h.decadal.earthlyBranch})`);
-    pushPalaceSig(yearlyMingNatal.name, `流年命宫(${h.yearly.heavenlyStem}${h.yearly.earthlyBranch})`);
-    pushPalaceSig(monthlyMingNatal.name, `流月命宫(${h.monthly.heavenlyStem}${h.monthly.earthlyBranch})`);
-    pushPalaceSig(dailyMingNatal.name, `流日命宫(${h.daily.heavenlyStem}${h.daily.earthlyBranch})`);
+    if (decadalMingNatal) pushPalaceSig(decadalMingNatal.name, `大限命宫(${h.decadal.heavenlyStem}${h.decadal.earthlyBranch})`);
+    if (yearlyMingNatal) pushPalaceSig(yearlyMingNatal.name, `流年命宫(${h.yearly.heavenlyStem}${h.yearly.earthlyBranch})`);
+    if (monthlyMingNatal) pushPalaceSig(monthlyMingNatal.name, `流月命宫(${h.monthly.heavenlyStem}${h.monthly.earthlyBranch})`);
+    if (dailyMingNatal) pushPalaceSig(dailyMingNatal.name, `流日命宫(${h.daily.heavenlyStem}${h.daily.earthlyBranch})`);
     const laiYinName = ziweiObj.laiYinPalace?.split('(')[0];
     if (laiYinName) pushPalaceSig(laiYinName, '本命来因宫');
 
@@ -672,7 +672,7 @@ function buildDailyCalendarAndConvergence(startDt, numDays, baziObj, astrolabe, 
     const ziweiRoleOverlaps = [];
     if (monthlyMingNatal.name === laiYinName) ziweiRoleOverlaps.push(`流月命踏入来因宫(${laiYinName})`);
     if (dailyMingNatal.name === laiYinName) ziweiRoleOverlaps.push(`流日命踏入来因宫(${laiYinName})`);
-    if (monthlyMingNatal.name === decadalMingNatal.name) ziweiRoleOverlaps.push(`流月命叠大限命(${decadalMingNatal.name})`);
+    if (decadalMingNatal && monthlyMingNatal.name === decadalMingNatal.name) ziweiRoleOverlaps.push(`流月命叠大限命(${decadalMingNatal.name})`);
     if (dailyMingNatal.name === monthlyMingNatal.name) ziweiRoleOverlaps.push(`流日命叠流月命(${monthlyMingNatal.name})`);
     if (dailyMingNatal.name === yearlyMingNatal.name) ziweiRoleOverlaps.push(`流日命叠流年命(${yearlyMingNatal.name})`);
 
@@ -721,14 +721,34 @@ function buildDailyCalendarAndConvergence(startDt, numDays, baziObj, astrolabe, 
       });
     });
     [['大限命宫', decadalMingNatal], ['流年命宫', yearlyMingNatal], ['流月命宫', monthlyMingNatal], ['流日命宫', dailyMingNatal]].forEach(([k, p]) => {
-      daySignals.push({ src: 'ziwei', layer: k.slice(0, 2), kind: k, pol: '0', star: '', palace: p.name, role: k });
+      if (p) daySignals.push({ src: 'ziwei', layer: k.slice(0, 2), kind: k, pol: '0', star: '', palace: p.name, role: k });
     });
     const BZ_POL = { 天干合: '+', 六合: '+', 天干冲: '-', 六冲: '-', 六害: '-', 相破: '-', 相刑: '-', 伏吟: '0' };
+    const pillarIdxMap = { 年: 0, 月: 1, 日: 2, 时: 3 };
+    const dayGanTg = getTenGod(dayGz[0], dm);
+    const dayZhiTg = getTenGodForBranch(dayGz[1], dm);
     for (const [pl, kinds] of Object.entries(baziDayCheck.hitsByPillar)) {
-      kinds.forEach(k => daySignals.push({ src: 'bazi', layer: '流日', kind: k, pol: BZ_POL[k] || '0', pillar: pl }));
+      const pGz = pillars[pillarIdxMap[pl]];
+      const pGanTg = pl === '日' ? '日主' : getTenGod(pGz[0], dm);
+      const pZhiTg = getTenGodForBranch(pGz[1], dm);
+      kinds.forEach(k => {
+        const isGan = k.startsWith('天干');
+        daySignals.push({
+          src: 'bazi', layer: '流日', kind: k, pol: BZ_POL[k] || '0', pillar: pl,
+          tenGods: isGan ? [pGanTg, dayGanTg] : [pZhiTg, dayZhiTg],
+        });
+      });
     }
-    baziDayCheck.formations.forEach(f => daySignals.push({ src: 'bazi', layer: '流日', kind: f.includes('三合') ? '三合局' : '三刑', pol: f.includes('三合') ? '0' : '-', pillar: '多柱' }));
-    dayunHits.forEach(k => daySignals.push({ src: 'bazi', layer: '流日大运', kind: k, pol: BZ_POL[k] || '0', pillar: '大运' }));
+    baziDayCheck.formations.forEach(f => daySignals.push({ src: 'bazi', layer: '流日', kind: f.includes('三合') ? '三合局' : '三刑', pol: f.includes('三合') ? '0' : '-', pillar: '多柱', tenGods: [dayZhiTg] }));
+    const dyGanTg = dayunGz ? getTenGod(dayunGz[0], dm) : '';
+    const dyZhiTg = dayunGz ? getTenGodForBranch(dayunGz[1], dm) : '';
+    dayunHits.forEach(k => {
+      const isGan = k.startsWith('天干');
+      daySignals.push({
+        src: 'bazi', layer: '流日大运', kind: k, pol: BZ_POL[k] || '0', pillar: '大运',
+        tenGods: isGan ? [dyGanTg, dayGanTg] : [dyZhiTg, dayZhiTg],
+      });
+    });
 
     // v3 动态冲突与高能结构摘要（只计数，不打分；供 personal.mjs 区分“静态背景”与“当日引爆”）
     const dynamicEvents = [];
