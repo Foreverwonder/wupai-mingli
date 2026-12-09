@@ -39,7 +39,9 @@ description: 五派合参 / 五派古典宗师实时解盘 Skill（v3·去噪盲
 
 ## 第 1 步：推演前七项强制核对清单（缺一不许开讲）
 
-用 `read_file` 读完 JSON 后，动笔前在内部逐条核对以下 7 项硬事实：
+用 `read_file` 读完 JSON 后，动笔前在内部逐条核对以下硬事实（**优先读顶层 `taijiBrief` 原局太极简报，避免被全月标签噪音淹没**）：
+
+0. **原局太极病药锁定（`taijiBrief`）**：先读 `zipingTiaohou`（四季寒暖急药与原局是否极缺）、`mangpaiTaiji`（原局无官杀则锁大运官杀+月令提纲）、`qintianSwitches`（来因宫与离心自化宫）及 `taijiFocusDays`（专事因果聚焦日）。记住：`benchmark.mjs` 47 例公开真实历史事件实证已表明，自动化标签计数与单一流派代码无法盲猜跨人群具体日期，必须结合求测人真实语境做抽象神韵推演并保持克制诚实。
 
 1. **时辰边界与真太阳时守门（`meta.timeBoundaryCheck`）**：
    - 先看 `nearBoundary` 是否为 `true`。若距奇数换时辰边界 ≤ 45 分钟（未传经度）或 ≤ 20 分钟（已传经度），**必须在回答醒目位置提醒存在跨时辰风险**，并建议先用 `calibrate.mjs --mode hour-check` 对比相邻两时辰对拍前事定盘。

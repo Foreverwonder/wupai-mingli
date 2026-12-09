@@ -21,6 +21,7 @@ import {
   buildDailyCalendarAndConvergence,
 } from './core.mjs';
 import { daysFromConv, computeReferenceDays, personalize, DOMAINS } from './personal.mjs';
+import { buildTaijiBrief } from './taiji.mjs';
 
 // ---- 参数解析 ----
 const flags = new Map();
@@ -121,14 +122,16 @@ async function main() {
     const lifetimeLiuyao = await buildLiuyao(effBirth, '终身卦及流月应期参考', '出生时刻终身卦（用于月份应期对照，非即时起卦）');
     const lifetimeQimen = await buildQimen(effBirth, '出生时刻终身奇门盘（用于月份引动对照，非即时起局）');
     const conv = buildDailyCalendarAndConvergence(scanStart, scanDays, bazi, _astrolabe, ziwei, null);
+    const taijiBrief = buildTaijiBrief(bazi, ziwei, _astrolabe, conv.dailyCalendar, gender);
     output = {
       meta: {
         mode: 'month_retrospective',
         birth: birthStr, gender: genderZh, longitude: longitude ?? null,
         timeBoundaryCheck,
         targetMonth: targetMonthStr, calendarDaysScanned: scanDays,
-        note: '纯客观五派古典月份神韵回溯数据 + 通用多维聚焦清单（零打分）。topConvergenceDays 按信号扎堆密度排序，不区分吉凶反转，交由 AI 自行判读。',
+        note: '纯客观五派古典月份神韵回溯数据 + 原局太极简报 + 通用多维聚焦清单（零打分）。',
       },
+      taijiBrief,
       topConvergenceDays: conv.topConvergenceDays,
       convergenceTimeline: conv.convergenceTimeline,
       bazi, ziwei,
@@ -142,14 +145,16 @@ async function main() {
     const liuyao = await buildLiuyao(ask, question, '当前问事时刻即时起卦（《增删卜易》问事占）');
     const qimen = await buildQimen(ask, '当前问事时刻即时奇门盘');
     const conv = buildDailyCalendarAndConvergence(scanStart, scanDays, bazi, _astrolabe, ziwei, daliuren);
+    const taijiBrief = buildTaijiBrief(bazi, ziwei, _astrolabe, conv.dailyCalendar, gender);
     output = {
       meta: {
         mode: 'instant_divination',
         birth: birthStr, gender: genderZh, longitude: longitude ?? null,
         timeBoundaryCheck,
         askTime: askStr, question, calendarDaysScanned: scanDays,
-        note: '纯客观五派古典全量排盘 + 通用多维聚焦清单（零打分）。topConvergenceDays 按信号扎堆密度排序，不区分吉凶反转，交由 AI 自行判读。',
+        note: '纯客观五派古典全量排盘 + 原局太极简报 + 通用多维聚焦清单（零打分）。',
       },
+      taijiBrief,
       topConvergenceDays: conv.topConvergenceDays,
       convergenceTimeline: conv.convergenceTimeline,
       bazi, ziwei,

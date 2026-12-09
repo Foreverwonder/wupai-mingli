@@ -1,10 +1,28 @@
-# WuPai MingLi — 五派古典宗师实时合参 Skill（v3 · 去噪盲测校准版）
+# WuPai MingLi — 五派古典宗师实时合参 Skill（v4 · 太极聚焦 + 真实盲测实证版）
 
-> **八字（子平三典 + 盲派拓扑/大运引动） × 紫微斗数（三合 + 钦天四化自化飞星） × 大六壬（七位立体盘） × 六爻（五维卦象 + 《周易》爻辞） × 奇门遁甲（焦点宫）**
+> **八字（子平调候 + 盲派做功太极） × 紫微斗数（三合 + 钦天四化飞星） × 大六壬（七位立体盘） × 六爻（五维卦象 + 《周易》爻辞） × 奇门遁甲（焦点宫）**
 >
-> **+ 陌生人基线去噪（分离公共天气与个人命运） × 时辰边界定盘 × 三盘诱饵盲测 × 历史统计回测 × 事前哈希封存账本**
+> **+ 原局太极简报（`taiji.mjs`） × 47 例公开真实历史人物四派淘汰赛（`benchmark.mjs`） × 陌生人基线去噪 × 时辰校盘 × 三盘盲测 × 事前封存账本**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+## v4 实证淘汰赛诚实结论（先看真实数据，不吹牛）
+
+我们在 `scripts/benchmark.mjs` 中预锁定了 **16 位有官方出生证明/权威记录（Astro-Databank Rodden AA/A）的公开真实人物、共 47 个确切历史事件日**（创业/上任、辞职/卸任、结婚、离婚、重大健康冲击），将四大流派与原始堆叠密度拆开做单月内排位盲测（随机瞎猜期望 `0.500`，10,000 次蒙特卡洛置换检验）：
+
+| 流派 / 引擎 | 样本数 n | 全量平均排位（随机=0.500） | 落在 Top 20% 比例 | 置换 p 值 | 实证结论 |
+|---|---:|---:|---:|---:|---|
+| **子平调候病药（`Ziping-Tiaohou`）** | 47 | `0.493` | 9% | `0.5747` | 与随机无统计差异 |
+| **盲派做功太极（`Mangpai-Taiji`）** | 47 | `0.462` | 15% | `0.8388` | 与随机无统计差异 |
+| **钦天四化飞星（`Qintian-Feixing`）** | 47 | `0.477` | 19% | `0.7016` | 与随机无统计差异 |
+| **三合紫微星曜（`Sanhe-Ziwei`）** | 47 | `0.499` | 17% | `0.5149` | 与随机无统计差异 |
+| **四派太极总和（`Taiji-4School`）** | 47 | `0.486` | 19% | `0.6230` | 与随机无统计差异 |
+| **v2 原始堆叠密度（`RawDensity`）** | 47 | `0.483` | 19% | `0.6583` | 与随机无统计差异 |
+
+> **这项公开可复现实验告诉所有开发者与用户的核心真相**：
+> 1. 截至目前，**没有任何自动化规则、标签堆叠、或单一流派代码能在跨人群盲测中显著跑赢随机概率（`0.500`）来“隔空精准锁死具体某一天”**；
+> 2. 任何声称靠写代码规则或提示词就能让大模型“日期级算命准确率提升 1000 倍”的宣传，都必须先过 `node scripts/benchmark.mjs` 这一关；
+> 3. 本仓库完整保留 **`taiji.mjs`（原局太极病药聚焦简报）**、**无损五派排盘**、**陌生人去噪**、**三盘盲测**与**47 例公开淘汰赛基准**，供传统文化典籍研究、大模型复杂符号推演与科学证伪实验使用。
 
 ## 为什么升级到 v3？（对照实验发现的四个致命盲区）
 
@@ -74,6 +92,8 @@ node scripts/backtest.mjs --events private/events.json --refs 60 --out private/b
 node scripts/ledger.mjs seal   --file private/pred-2027-01.json
 node scripts/ledger.mjs verify --file private/pred-2027-01.json
 node scripts/ledger.mjs score  --file private/pred-2027-01.json --events private/events.json
+# 7) 运行 16 位公开真实人物 47 个确切事件的四派独立淘汰赛（任何人可一键复现）
+node scripts/benchmark.mjs --out private/ablation_report.json
 ```
 
 ---
@@ -82,19 +102,21 @@ node scripts/ledger.mjs score  --file private/pred-2027-01.json --events private
 
 ```text
 wupai-mingli/
-├── SKILL.md                        # 核心 Agent Skill（v3：去噪七步核对、反巴纳姆、五派会审与盲测闭环）
-├── README.md                       # 项目说明与全套工具链命令
+├── SKILL.md                        # 核心 Agent Skill（v4：太极聚焦、去噪七步核对、反巴纳姆与盲测闭环）
+├── README.md                       # 项目说明、47 例真实淘汰赛实测表与全套命令
 ├── package.json                    # 开源排盘引擎依赖（iztro / taibu-core / mingyu-core / lunar-javascript）
 ├── scripts/
 │   ├── core.mjs                    # 五派排盘核心库（真太阳时均时差、时辰边界检查、八字大运引动、无损飞星修复）
-│   ├── personal.mjs                # 个人信号 vs 公共天气分离器（参照人群 z 值 + 领域 + / - / ± 交战分解）
+│   ├── taiji.mjs                   # 原局太极病药聚焦引擎（子平调候 / 盲派载体 / 钦天自化 / 三合四派独立拆解）
+│   ├── personal.mjs                # 个人信号 vs 公共天气分离器（精确叠层稀缺度 + 十神动态领域）
 │   ├── wupai.mjs                   # 五派排盘主 CLI（instant_divination / month_retrospective）
 │   ├── calibrate.mjs               # 定盘校时（hour-check）与三盘诱饵盲测包生成器（blind-pack）
-│   ├── backtest.mjs                # 历史事件留一法统计学回测（对抗陌生人零假设分布）
+│   ├── backtest.mjs                # 个人历史事件留一法统计学回测（对抗陌生人零假设分布）
+│   ├── benchmark.mjs               # 16 位公开真实历史人物 47 例事件四派独立淘汰赛（可复现基准）
 │   └── ledger.mjs                  # 事前 SHA-256 封存与事后 Brier Skill Score 盲测账本
 └── references/
     ├── classical-canon.md          # 五派古籍抽象理法参考库（零死板现代词典，保留大模型灵性）
-    └── anti-pitfalls.md            # 九大实证防误判与反巴纳姆守则
+    └── anti-pitfalls.md            # 十大实证防误判、防规则误伤与反巴纳姆守则
 ```
 
 ---
