@@ -1,4 +1,5 @@
 node_modules/
 scratch/
+private/
 *.tmp.json
 .DS_Store
