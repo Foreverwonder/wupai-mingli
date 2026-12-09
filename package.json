@@ -1,0 +1,13 @@
+{
+  "name": "wupai-mingli",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "五派古典命理无损排盘引擎（八字+紫微钦天飞星自化+大六壬+奇门+六爻）",
+  "dependencies": {
+    "iztro": "^2.5.8",
+    "lunar-javascript": "^1.7.7",
+    "mingyu-core": "^0.1.23",
+    "taibu-core": "^3.5.0"
+  }
+}
